@@ -4,13 +4,13 @@ mod recv;
 mod send;
 mod utils;
 
-use gpui::{
-    AppContext, Application, Context, Entity, IntoElement, ParentElement, Render, Size,
-    StatefulInteractiveElement, Styled, Window, WindowOptions,
+use gpui_kit::assets::Assets;
+use gpui_kit::component::tab::{Tab, TabBar};
+use gpui_kit::component::{Theme, h_flex, v_flex};
+use gpui_kit::{
+    AppContext, Context, Entity, IntoElement, ParentElement, Render, Size, Styled, TaskExt, Window,
+    WindowOptions,
 };
-use gpui_component::tab::{Tab, TabBar};
-use gpui_component::{Root, Theme, h_flex, v_flex};
-use gpui_component_assets::Assets;
 use vial_shared::config::Config;
 
 use crate::config::{ConfigEvent, ConfigView};
@@ -93,9 +93,6 @@ impl Render for MainWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let active_tab_index = self.active_tab as usize;
 
-        let dialog_layer = Root::render_dialog_layer(window, cx);
-        let notification_layer = Root::render_notification_layer(window, cx);
-
         v_flex()
             .size_full()
             .items_center()
@@ -122,32 +119,23 @@ impl Render for MainWindow {
                     ),
             )
             .child(v_flex().h_full().w_4_5().child(self.render_tab(window, cx)))
-            .children(dialog_layer)
-            .children(notification_layer)
     }
 }
 
 fn main() {
-    let app = Application::new().with_assets(Assets);
+    gpui_kit::application().with_assets(Assets).run(|cx| {
+        gpui_kit::init(cx);
 
-    app.run(move |cx| {
-        gpui_component::init(cx);
+        gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+            window.activate_window();
+            window.set_window_title("Vial");
 
-        cx.spawn(async move |cx| {
-            cx.open_window(WindowOptions::default(), |window, cx| {
-                window.activate_window();
-                window.set_window_title("Vial");
+            window.resize(Size::new(850.0.into(), 800.0.into()));
 
-                window.resize(Size::new(850.0.into(), 800.0.into()));
+            Theme::sync_system_appearance(Some(window), cx);
 
-                Theme::sync_system_appearance(Some(window), cx);
-
-                let view = cx.new(|cx| MainWindow::new(window, cx));
-                cx.new(|cx| Root::new(view, window, cx))
-            })?;
-
-            Ok::<_, anyhow::Error>(())
+            cx.new(|cx| MainWindow::new(window, cx))
         })
-        .detach();
+        .detach_and_log_err(cx);
     });
 }

@@ -1,14 +1,13 @@
-use gpui::prelude::FluentBuilder;
-use gpui::{
-    Action, AppContext, ClickEvent, Context, Element, Entity, EventEmitter, InteractiveElement,
-    IntoElement, IsEmpty, ParentElement, PlatformDisplay, PlatformKeyboardLayout, Render,
-    SharedString, StatefulInteractiveElement, Styled, Window, div,
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::input::{Input, InputState, NumberInput, NumberInputEvent, StepAction};
+use gpui_kit::component::notification::Notification;
+use gpui_kit::component::tooltip::Tooltip;
+use gpui_kit::component::{IconName, WindowExt as _, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder;
+use gpui_kit::{
+    AppContext, ClickEvent, Context, Entity, EventEmitter, InteractiveElement, IntoElement,
+    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Window, div,
 };
-use gpui_component::button::{Button, ButtonVariants};
-use gpui_component::input::{Input, InputState, NumberInput, NumberInputEvent, StepAction};
-use gpui_component::notification::Notification;
-use gpui_component::tooltip::Tooltip;
-use gpui_component::{IconName, WindowExt as _, h_flex, v_flex};
 use rfd::FileDialog;
 use std::path::PathBuf;
 use vial_shared::config::Config;
@@ -47,60 +46,49 @@ impl ConfigView {
             InputState::new(window, cx)
                 .default_value(download_path)
                 .placeholder("Path for downloading files from a secret")
-                .multi_line(false)
         });
 
         let server_url = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(config.get_server_url())
                 .placeholder("https://yourserver.com/api/secrets")
-                .multi_line(false)
         });
 
         let web_ui_url = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(config.get_web_ui_url())
                 .placeholder("https://yoursite.com/secrets")
-                .multi_line(false)
         });
 
         let max_size = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(config.get_max_size().to_string())
                 .placeholder("5mb = 1024 * 1024 * 5")
-                .multi_line(false)
         });
 
-        let max_views = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder("View count in number")
-                .multi_line(false)
-        });
+        let max_views =
+            cx.new(|cx| InputState::new(window, cx).placeholder("View count in number"));
 
         let max_days = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(config.get_max_days().to_string())
                 .placeholder("Days in number")
-                .multi_line(false)
         });
 
         let database_url = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(database_url)
                 .placeholder("postgresql://postgres:asdf@127.0.0.1:5432/asdf")
-                .multi_line(false)
         });
         let port = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(config.get_port().to_string())
                 .placeholder("Port number: 8080")
-                .multi_line(false)
         });
         let address = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(config.get_address())
                 .placeholder("Address to bind to: 127.0.0.1")
-                .multi_line(false)
         });
 
         cx.subscribe_in(&max_views, window, |view, state, event, window, cx| {

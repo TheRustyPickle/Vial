@@ -1,13 +1,13 @@
 use anyhow::{Context as _, Result, anyhow};
-use gpui::prelude::FluentBuilder;
-use gpui::*;
-use gpui_component::button::{Button, ButtonVariants};
-use gpui_component::group_box::{GroupBox, GroupBoxVariants};
-use gpui_component::input::{Input, InputEvent, InputState};
-use gpui_component::notification::Notification;
-use gpui_component::scroll::ScrollableElement;
-use gpui_component::{Disableable, StyledExt, WindowExt};
-use gpui_component::{IconName, h_flex, v_flex};
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::group_box::{GroupBox, GroupBoxVariants};
+use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::notification::Notification;
+use gpui_kit::component::scroll::ScrollableElement;
+use gpui_kit::component::{Disableable, StyledExt, WindowExt};
+use gpui_kit::component::{IconName, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder;
+use gpui_kit::*;
 use rfd::FileDialog;
 use std::env::set_current_dir;
 use std::path::PathBuf;
@@ -25,23 +25,18 @@ pub struct ReceiveView {
     decrypt_key: Entity<Option<(String, String)>>,
     decrypted_state: Option<FullSecret>,
     loading: bool,
-    decrypt_text: Entity<InputState>,
+    decrypt_text: Entity<TextareaState>,
     download_path: Option<PathBuf>,
 }
 
 impl ReceiveView {
     pub fn new(config: Config, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let url_state = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder("Enter a secret URL")
-                .multi_line(false)
-        });
+        let url_state = cx.new(|cx| InputState::new(window, cx).placeholder("Enter a secret URL"));
 
         let key_state = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder("Enter a decryption key")
                 .masked(true)
-                .multi_line(false)
         });
 
         let decrypt_key = cx.new(|_| None);
@@ -57,8 +52,7 @@ impl ReceiveView {
         .detach();
 
         let decrypt_text = cx.new(|cx| {
-            InputState::new(window, cx)
-                .multi_line(true)
+            TextareaState::new(window, cx)
                 .soft_wrap(true)
                 .auto_grow(7, 7)
         });
@@ -165,12 +159,12 @@ impl ReceiveView {
                 dialog
                     .title("Decrypt Key/Password")
                     .child(v_flex().gap_3().child(Input::new(&input).mask_toggle()))
-                    .footer(move |_, _, _, _| {
+                    .footer({
                         let input = input.clone();
                         let input_clone = input.clone();
                         let decrypt_key = decrypt_key.clone();
                         let id = id.clone();
-                        vec![
+                        h_flex().gap_2().justify_end().children([
                             Button::new("ok").primary().label("Submit").on_click(
                                 move |_, window, cx| {
                                     let input_value = input_clone.read(cx).value();
@@ -193,7 +187,7 @@ impl ReceiveView {
 
                                     window.close_dialog(cx);
                                 }),
-                        ]
+                        ])
                     })
             });
         }
@@ -435,7 +429,7 @@ impl Render for ReceiveView {
                                             .on_click(cx.listener(Self::copy_content)),
                                     ),
                             )
-                            .child(Input::new(&self.decrypt_text).h_40()),
+                            .child(Textarea::new(&self.decrypt_text).h_40()),
                     )
                     .when(file_count > 0, |d| {
                         d.v_flex()

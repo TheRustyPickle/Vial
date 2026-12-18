@@ -1,13 +1,12 @@
 [package]
 name = "vial-server"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 description = """
 Server for creating and retrieving end-to-end encrypted secrets for Vial
 """
 readme = "README.md"
 homepage = "https://github.com/TheRustyPickle/Vial"
-repository = "https://github.com/TheRustyPickle/Vial"
 license = "MIT"
 keywords = ["cli", "e2ee", "secret", "secure", "vault"]
 categories = ["command-line-utilities"]
@@ -17,11 +16,11 @@ name = "vial-server"
 path = "src/main.rs"
 
 [dependencies]
-actix-web = "4.14.0"
+actix-web = "=4.22.0"
 chrono.workspace = true
 dotenvy = "0.15.7"
 log.workspace = true
-pretty_env_logger = "0.5.0"
+pretty_env_logger = "0.6.0"
 tokio.workspace = true
 vial-shared = { workspace = true, features = ["config"] }
 vial-srv.workspace = true
