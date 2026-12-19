@@ -16,7 +16,7 @@ name = "vial-server"
 path = "src/main.rs"
 
 [dependencies]
-actix-web = "=4.22.0"
+actix-web = "4.24.2"
 chrono.workspace = true
 dotenvy = "0.15.7"
 log.workspace = true
