@@ -1,18 +1,19 @@
-use gpui::*;
-use gpui_component::button::{Button, ButtonVariants};
-use gpui_component::clipboard::Clipboard;
-use gpui_component::group_box::{GroupBox, GroupBoxVariants};
-use gpui_component::input::{
-    Input, InputEvent, InputState, NumberInput, NumberInputEvent, StepAction,
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::clipboard::Clipboard;
+use gpui_kit::component::group_box::{GroupBox, GroupBoxVariants};
+use gpui_kit::component::input::{
+    Input, InputEvent, InputState, NumberInput, NumberInputEvent, StepAction, Textarea,
+    TextareaState,
 };
-use gpui_component::label::Label;
-use gpui_component::notification::Notification;
-use gpui_component::progress::Progress;
-use gpui_component::radio::{Radio, RadioGroup};
-use gpui_component::scroll::ScrollableElement;
-use gpui_component::tooltip::Tooltip;
-use gpui_component::{Disableable, PixelsExt, StyledExt, WindowExt};
-use gpui_component::{IconName, h_flex, v_flex};
+use gpui_kit::component::label::Label;
+use gpui_kit::component::notification::Notification;
+use gpui_kit::component::progress::Progress;
+use gpui_kit::component::radio::{Radio, RadioGroup};
+use gpui_kit::component::scroll::ScrollableElement;
+use gpui_kit::component::tooltip::Tooltip;
+use gpui_kit::component::{Disableable, StyledExt, WindowExt};
+use gpui_kit::component::{IconName, h_flex, v_flex};
+use gpui_kit::*;
 use regex::Regex;
 use rfd::FileDialog;
 use std::collections::BTreeSet;
@@ -26,7 +27,7 @@ use crate::utils::byte_size_to_readable;
 #[derive(Clone)]
 pub struct SendView {
     config: Config,
-    to_encrypt: Entity<InputState>,
+    to_encrypt: Entity<TextareaState>,
     secret_url_state: Entity<InputState>,
     secret_url: String,
     files: BTreeSet<PathBuf>,
@@ -44,24 +45,19 @@ pub struct SendView {
 impl SendView {
     pub fn new(config: Config, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let to_encrypt = cx.new(|cx| {
-            InputState::new(window, cx)
-                .multi_line(true)
+            TextareaState::new(window, cx)
                 .auto_grow(7, 7)
                 .placeholder("Enter text to encrypt")
                 .searchable(true)
                 .soft_wrap(true)
         });
 
-        let secret_url_state = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder("Encrypt something to get a link!")
-                .multi_line(false)
-        });
+        let secret_url_state = cx
+            .new(|cx| InputState::new(window, cx).placeholder("Encrypt something to get a link!"));
 
         let password_state = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder("Enter a password to encrypt with")
-                .multi_line(false)
                 .masked(true)
         });
 
@@ -301,11 +297,11 @@ impl SendView {
                 dialog
                     .title("Encrypt Password")
                     .child(v_flex().gap_3().child(Input::new(&input).mask_toggle()))
-                    .footer(move |_, _, _, _| {
+                    .footer({
                         let input = input.clone();
                         let input_clone = input.clone();
                         let password = password.clone();
-                        vec![
+                        h_flex().gap_2().justify_end().children([
                             Button::new("ok").primary().label("Submit").on_click(
                                 move |_, window, cx| {
                                     let input_value = input_clone.read(cx).value();
@@ -328,7 +324,7 @@ impl SendView {
 
                                     window.close_dialog(cx);
                                 }),
-                        ]
+                        ])
                     })
             });
         } else {
@@ -515,21 +511,13 @@ impl SendView {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let random_radio =
-            Radio::new("random")
-                .label("Use Random key schema")
-                .tooltip(|window, cx| {
-                    Tooltip::new("Generate a random key and encrypt the content with it")
-                        .build(window, cx)
-                });
+        let random_radio = Radio::new("random")
+            .label("Use Random key schema")
+            .tooltip("Generate a random key and encrypt the content with it");
 
-        let password_radio =
-            Radio::new("password")
-                .label("Use Password schema")
-                .tooltip(|window, cx| {
-                    Tooltip::new("Encrypt the content with a password input given by the user")
-                        .build(window, cx)
-                });
+        let password_radio = Radio::new("password")
+            .label("Use Password schema")
+            .tooltip("Encrypt the content with a password input given by the user");
 
         RadioGroup::horizontal("options")
             .children([password_radio, random_radio])
@@ -635,7 +623,7 @@ impl Render for SendView {
         v_flex()
             .gap_2()
             .h_full()
-            .child(Input::new(&self.to_encrypt))
+            .child(Textarea::new(&self.to_encrypt))
             .child(
                 GroupBox::new().outline().child(
                     v_flex()
@@ -667,7 +655,12 @@ impl Render for SendView {
                     .justify_center()
                     .items_center()
                     .gap_2()
-                    .child(Progress::new().value(self.progress).h_4().rounded_lg())
+                    .child(
+                        Progress::new("progress")
+                            .value(self.progress)
+                            .h_4()
+                            .rounded_lg(),
+                    )
                     .child(
                         Label::new(format!(
                             "{} of {} used",

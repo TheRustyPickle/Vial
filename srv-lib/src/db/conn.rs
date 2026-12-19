@@ -11,6 +11,7 @@ use rustls::pki_types::pem::PemObject;
 use rustls::{ClientConfig, RootCertStore};
 use std::env::var;
 use std::fs::read;
+use std::sync::Arc;
 use tokio::time::Duration;
 use vial_shared::{CreateSecretRequest, EncryptedPayload};
 
@@ -25,7 +26,7 @@ pub struct Handler {
 pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("src/migrations");
 
 pub async fn get_connection(url: &str, max_size: u32, max_idle: Option<u32>) -> Handler {
-    rustls::crypto::ring::default_provider()
+    rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .expect("Failed to install rustls crypto provider");
 
@@ -78,7 +79,11 @@ fn establish_connection(config: &str) -> BoxFuture<'_, ConnectionResult<AsyncPgC
             root_store.add(cert).unwrap();
         }
 
-        let rustls_config = ClientConfig::builder()
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+
+        let rustls_config = ClientConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .expect("Failed to set default TLS protocol versions")
             .with_root_certificates(root_store)
             .with_no_client_auth();
 

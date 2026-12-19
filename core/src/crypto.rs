@@ -1,10 +1,9 @@
 use aead::Generate;
 use anyhow::{Context, Result, anyhow, bail};
 use argon2::Params as Argon2Params;
-use argon2::password_hash::SaltString;
-use argon2::password_hash::rand_core::OsRng;
 use argon2::{Algorithm, Argon2, Version};
-use base64::{Engine as _, engine::general_purpose::URL_SAFE};
+use base64::Engine as _;
+use base64::engine::general_purpose::{STANDARD_NO_PAD, URL_SAFE};
 use chacha20poly1305::XNonce;
 use chacha20poly1305::aead::{Aead, KeyInit};
 use chacha20poly1305::{Key, XChaCha20Poly1305};
@@ -48,15 +47,11 @@ pub fn encrypt_with_password(plaintext: &[u8], password: &str) -> Result<Vec<u8>
     let params = Argon2Params::default();
     let argon2 = Argon2::new(Algorithm::default(), Version::default(), params.clone());
 
-    let salt = SaltString::generate(&mut OsRng);
+    let salt = STANDARD_NO_PAD.encode(&Key::generate()[..16]);
 
     let mut key_buffer = [0u8; 32];
     argon2
-        .hash_password_into(
-            password.as_bytes(),
-            salt.as_str().as_bytes(),
-            &mut key_buffer,
-        )
+        .hash_password_into(password.as_bytes(), salt.as_bytes(), &mut key_buffer)
         .map_err(|e| anyhow::anyhow!(e))?;
 
     let cipher = XChaCha20Poly1305::new(&key_buffer.into());
@@ -67,7 +62,7 @@ pub fn encrypt_with_password(plaintext: &[u8], password: &str) -> Result<Vec<u8>
         .encrypt(&nonce, plaintext)
         .map_err(|_| anyhow::anyhow!("Encryption failed"))?;
 
-    let salt_bytes = salt.as_str().as_bytes();
+    let salt_bytes = salt.as_bytes();
 
     let cap = HEADER_LEN + ARGON2_PARAMS_LEN + salt_bytes.len() + NONCE_LEN + ciphertext.len();
     let mut storage = Vec::with_capacity(cap);
