@@ -7,6 +7,7 @@ GUI for creating and retrieving end-to-end encrypted secrets
 """
 readme = "../README.md"
 homepage = "https://github.com/TheRustyPickle/Vial"
+repository = "https://github.com/TheRustyPickle/Vial"
 license = "MIT"
 keywords = ["e2ee", "gui", "secret", "secure", "vault"]
 categories = ["gui"]
